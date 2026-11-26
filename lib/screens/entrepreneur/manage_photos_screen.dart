@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../state/app_state.dart';
 import '../../theme/app_theme.dart';
+import '../../utils/photo_picker.dart';
 import '../../widgets/common.dart';
 import '../../widgets/confirmation_dialog.dart';
 import '../../widgets/photo_box.dart';
@@ -23,15 +24,13 @@ class ManagePhotosScreen extends StatelessWidget {
     }
 
     Future<void> add() async {
-      final label = await promptDialog(
-        context,
-        title: 'Agregar fotografía',
-        label: 'Descripción de la fotografía',
-        description: 'En este prototipo las fotografías son simuladas.',
-        confirmLabel: 'Agregar',
-      );
-      if (label == null || !context.mounted) return;
-      state.addPhoto(b, label);
+      if (b.photos.length >= maxBusinessPhotos) {
+        showMessage(context, 'Máximo $maxBusinessPhotos fotografías', error: true);
+        return;
+      }
+      final photo = await pickPhoto(context);
+      if (photo == null || !context.mounted) return;
+      state.addPhoto(b, photo);
       showMessage(context, 'Fotografía agregada');
     }
 
@@ -43,7 +42,7 @@ class ManagePhotosScreen extends StatelessWidget {
       final ok = await confirmDialog(
         context,
         title: '¿Eliminar fotografía?',
-        message: 'Se quitará "$photo" de tu galería.',
+        message: 'Se quitará esta fotografía de tu galería.',
         confirmLabel: 'Eliminar',
         destructive: true,
       );
@@ -59,7 +58,10 @@ class ManagePhotosScreen extends StatelessWidget {
         child: Column(
           children: [
             PrimaryButton(label: 'Agregar fotografía', onPressed: add),
-            const SizedBox(height: 12),
+            const SizedBox(height: 6),
+            Text('${b.photos.length} de $maxBusinessPhotos',
+                style: const TextStyle(color: AppColors.gris, fontSize: 13)),
+            const SizedBox(height: 10),
             Expanded(
               child: GridView.builder(
                 gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(

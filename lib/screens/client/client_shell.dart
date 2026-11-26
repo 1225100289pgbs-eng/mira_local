@@ -9,11 +9,16 @@ import '../../widgets/common.dart';
 import '../../widgets/confirmation_dialog.dart';
 import '../entrepreneur/business_form_screen.dart';
 import '../entrepreneur/owner_panel_screen.dart';
+import '../profile_screen.dart';
 import 'business_profile_screen.dart';
+import 'scan_qr_screen.dart';
 
 /// Vista del cliente: una sola pantalla con buscador, categorías y lista.
 class ClientShell extends StatefulWidget {
-  const ClientShell({super.key});
+  const ClientShell({super.key, this.fromPanel = false});
+
+  /// true cuando un emprendedor entra aquí desde su panel con "Ver como cliente".
+  final bool fromPanel;
 
   @override
   State<ClientShell> createState() => _ClientShellState();
@@ -52,11 +57,10 @@ class _ClientShellState extends State<ClientShell> {
       context,
       title: '¿Registrar tu negocio?',
       message:
-          'Tu cuenta pasará a ser de emprendedor y podrás administrar tu emprendimiento.',
+          'Tu cuenta pasará a ser de emprendedor cuando termines el registro de tu emprendimiento.',
       confirmLabel: 'Continuar',
     );
     if (!ok || !mounted) return;
-    state.becomeEntrepreneur();
     Navigator.push(
       context,
       MaterialPageRoute(builder: (_) => const BusinessFormScreen()),
@@ -84,13 +88,19 @@ class _ClientShellState extends State<ClientShell> {
                     children: [
                       Text('Mira Local',
                           style: AppTheme.titulo(26, color: AppColors.terracota)),
-                      const Text('Descubre lo que hay para tí',
+                      const Text('Descubre lo que hay para ti',
                           style: TextStyle(color: AppColors.gris)),
                     ],
                   ),
                   TextButton(
-                    onPressed: _logout,
-                    child: Text(user == null ? 'Iniciar sesión' : 'Cerrar sesión'),
+                    onPressed: user == null
+                        ? _logout
+                        : () => Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                  builder: (_) => const ProfileScreen()),
+                            ),
+                    child: Text(user == null ? 'Iniciar sesión' : 'Mi perfil'),
                   ),
                 ],
               ),
@@ -133,25 +143,42 @@ class _ClientShellState extends State<ClientShell> {
                       },
                     ),
             ),
-            if (user == null || user.role == UserRole.cliente)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
+              child: PrimaryButton(
+                label: 'Escanear QR de un negocio',
+                onPressed: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const ScanQrScreen()),
+                ),
+              ),
+            ),
+            if (user == null ||
+                user.role == UserRole.cliente ||
+                (user.role == UserRole.emprendedor && state.ownerBusiness == null))
               Padding(
-                padding: const EdgeInsets.fromLTRB(20, 4, 20, 14),
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 14),
                 child: PrimaryButton(
                   label: 'Quiero registrar mi negocio',
                   outlined: true,
                   onPressed: _startBusiness,
                 ),
               ),
-            if (user != null && user.role == UserRole.emprendedor)
+            if (user != null &&
+                user.role == UserRole.emprendedor &&
+                state.ownerBusiness != null)
               Padding(
-                padding: const EdgeInsets.fromLTRB(20, 4, 20, 14),
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 14),
                 child: PrimaryButton(
-                  label: 'Ir a mi negocio',
+                  label: widget.fromPanel ? 'Volver a mi negocio' : 'Ir a mi negocio',
                   outlined: true,
-                  onPressed: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => const OwnerPanelScreen()),
-                  ),
+                  onPressed: () => widget.fromPanel
+                      ? Navigator.pop(context)
+                      : Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                              builder: (_) => const OwnerPanelScreen()),
+                        ),
                 ),
               ),
           ],

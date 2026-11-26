@@ -69,7 +69,7 @@ class AdminRatingDetailScreen extends StatelessWidget {
         padding: const EdgeInsets.all(20),
         children: [
           AppCard(child: RatingSummary(business: b)),
-          const Text('Solo lectura: las calificaciones no se pueden modificar.',
+          const Text('Las calificaciones y comentarios no se pueden modificar.',
               style: TextStyle(color: AppColors.gris, fontSize: 13)),
           const SectionTitle('Comentarios'),
           if (ratings.isEmpty)

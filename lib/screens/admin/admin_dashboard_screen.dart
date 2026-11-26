@@ -6,6 +6,7 @@ import '../../state/app_state.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
 import '../../widgets/confirmation_dialog.dart';
+import 'admin_alerts_screen.dart';
 import 'admin_ratings_screen.dart';
 import 'admin_route.dart';
 import 'manage_businesses_screen.dart';
@@ -30,6 +31,7 @@ class AdminDashboardScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = context.watch<AppState>();
+    final alerts = s.adminAlertCount;
     final metrics = <(String, String)>[
       ('Emprendimientos', '${s.totalBusinesses}'),
       ('Activos', '${s.countByStatus(BusinessStatus.active)}'),
@@ -56,6 +58,48 @@ class AdminDashboardScreen extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
+          AppCard(
+            borderColor: alerts > 0 ? AppColors.terracota : null,
+            onTap: () =>
+                Navigator.push(context, adminRoute(const AdminAlertsScreen())),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text('Notificaciones',
+                          style: TextStyle(
+                              fontSize: 16, fontWeight: FontWeight.w600)),
+                      const SizedBox(height: 2),
+                      Text(
+                        alerts > 0
+                            ? '$alerts pendiente(s) por atender'
+                            : 'No tienes pendientes',
+                        style: const TextStyle(
+                            color: AppColors.gris, fontSize: 13),
+                      ),
+                    ],
+                  ),
+                ),
+                if (alerts > 0)
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: AppColors.terracota,
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text('$alerts',
+                        style: const TextStyle(
+                            color: Colors.white, fontWeight: FontWeight.w700)),
+                  )
+                else
+                  const Text('›',
+                      style: TextStyle(fontSize: 24, color: AppColors.gris)),
+              ],
+            ),
+          ),
           GridView.count(
             crossAxisCount: 2,
             shrinkWrap: true,

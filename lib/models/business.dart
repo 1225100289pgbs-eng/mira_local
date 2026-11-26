@@ -21,18 +21,20 @@ extension BusinessStatusX on BusinessStatus {
 
 enum UserRole { cliente, emprendedor, administrador }
 
-/// Cuenta simulada (sin autenticación real) para los tres roles.
+/// Usuario de la app (cliente, emprendedor o administrador).
 class Owner {
   Owner({
     required this.name,
     required this.email,
     required this.password,
     this.role = UserRole.emprendedor,
+    this.uid = '',
   });
 
-  final String name;
+  final String uid;
+  String name;
   final String email;
-  final String password;
+  String password;
   UserRole role;
 }
 
@@ -54,6 +56,8 @@ class Business {
     required this.whatsapp,
     required this.ratings,
     required this.status,
+    this.ownerUid = '',
+    this.createdAt,
   });
 
   final String id;
@@ -71,9 +75,13 @@ class Business {
   String zone;
   String ownerName;
   String ownerEmail;
+  String ownerUid;
   String whatsapp;
   List<Rating> ratings;
   BusinessStatus status;
+
+  /// Fecha de registro del negocio (puede ser null en datos antiguos).
+  DateTime? createdAt;
 
   int get ratingCount => ratings.length;
 

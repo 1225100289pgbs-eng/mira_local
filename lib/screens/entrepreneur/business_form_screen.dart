@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../models/business.dart';
 import '../../state/app_state.dart';
 import '../../theme/app_theme.dart';
+import '../../utils/photo_picker.dart';
 import '../../widgets/app_text_field.dart';
 import '../../widgets/common.dart';
 import '../../widgets/confirmation_dialog.dart';
@@ -58,14 +59,12 @@ class _BusinessFormScreenState extends State<BusinessFormScreen> {
   }
 
   Future<void> _addPhoto() async {
-    final label = await promptDialog(
-      context,
-      title: 'Agregar fotografía',
-      label: 'Descripción de la fotografía',
-      description: 'En este prototipo las fotografías son simuladas.',
-      confirmLabel: 'Agregar',
-    );
-    if (label != null) setState(() => _photos.add(label));
+    if (_photos.length >= maxBusinessPhotos) {
+      showMessage(context, 'Máximo $maxBusinessPhotos fotografías', error: true);
+      return;
+    }
+    final photo = await pickPhoto(context);
+    if (photo != null && mounted) setState(() => _photos.add(photo));
   }
 
   Future<void> _submit() async {
@@ -162,9 +161,9 @@ class _BusinessFormScreenState extends State<BusinessFormScreen> {
                     controller: _name,
                     label: 'Nombre del emprendimiento',
                     validator: Validators.required),
-                Align(
+                const Align(
                   alignment: Alignment.centerLeft,
-                  child: const Text('Categoría',
+                  child: Text('Categoría',
                       style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500)),
                 ),
                 const SizedBox(height: 8),
@@ -187,6 +186,16 @@ class _BusinessFormScreenState extends State<BusinessFormScreen> {
                     ],
                   ),
                 ),
+                if (state.categories.isEmpty)
+                  const Align(
+                    alignment: Alignment.centerLeft,
+                    child: Padding(
+                      padding: EdgeInsets.only(top: 6),
+                      child: Text(
+                          'Aún no hay categorías. El administrador debe iniciar sesión una vez para crearlas.',
+                          style: TextStyle(color: AppColors.gris, fontSize: 12)),
+                    ),
+                  ),
                 if (_categoryError)
                   const Align(
                     alignment: Alignment.centerLeft,

@@ -10,9 +10,13 @@ import '../../widgets/confirmation_dialog.dart';
 import '../../widgets/photo_box.dart';
 import '../../widgets/rating_stars.dart';
 import '../../widgets/status_badge.dart';
+import '../admin/admin_ratings_screen.dart';
+import '../client/client_shell.dart';
+import '../profile_screen.dart';
 import 'business_form_screen.dart';
 import 'manage_photos_screen.dart';
 import 'manage_products_screen.dart';
+import 'my_qr_screen.dart';
 import 'schedule_screen.dart';
 
 class OwnerPanelScreen extends StatelessWidget {
@@ -63,6 +67,10 @@ class OwnerPanelScreen extends StatelessWidget {
         automaticallyImplyLeading: false,
         actions: [
           TextButton(
+            onPressed: () => _open(context, const ProfileScreen()),
+            child: const Text('Mi perfil'),
+          ),
+          TextButton(
             onPressed: () => _logout(context),
             child: const Text('Cerrar sesión'),
           ),
@@ -77,6 +85,13 @@ class OwnerPanelScreen extends StatelessWidget {
                 PrimaryButton(
                   label: 'Registrar mi emprendimiento',
                   onPressed: () => _open(context, const BusinessFormScreen()),
+                ),
+                const SizedBox(height: 10),
+                PrimaryButton(
+                  label: 'Ver como cliente',
+                  outlined: true,
+                  onPressed: () =>
+                      _open(context, const ClientShell(fromPanel: true)),
                 ),
               ],
             )
@@ -173,6 +188,13 @@ class OwnerPanelScreen extends StatelessWidget {
         ),
         const SectionTitle('Tu calificación'),
         AppCard(child: RatingSummary(business: b)),
+        const SizedBox(height: 8),
+        PrimaryButton(
+          label: 'Ver comentarios (${b.ratingCount})',
+          outlined: true,
+          onPressed: () =>
+              _open(context, AdminRatingDetailScreen(businessId: b.id)),
+        ),
         const SectionTitle('Administrar emprendimiento'),
         _MenuTile(
           title: 'Productos',
@@ -193,6 +215,17 @@ class OwnerPanelScreen extends StatelessWidget {
           title: 'Información general',
           subtitle: 'Nombre, descripción, zona y WhatsApp',
           onTap: () => _open(context, BusinessFormScreen(editing: b)),
+        ),
+        _MenuTile(
+          title: 'Mi código QR',
+          subtitle: '${state.scanCount(b.id)} escaneos',
+          onTap: () => _open(context, const MyQrScreen()),
+        ),
+        const SectionTitle('Mira Local'),
+        PrimaryButton(
+          label: 'Ver como cliente',
+          outlined: true,
+          onPressed: () => _open(context, const ClientShell(fromPanel: true)),
         ),
       ],
     );

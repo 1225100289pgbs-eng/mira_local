@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
+import '../state/app_state.dart';
 import '../theme/app_theme.dart';
 import 'auth/login_screen.dart';
+import 'auth/role_router.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -14,18 +17,30 @@ class _SplashScreenState extends State<SplashScreen> {
   @override
   void initState() {
     super.initState();
-    Future.delayed(const Duration(seconds: 3), () {
-      if (!mounted) return;
-      Navigator.pushReplacement(
-        context,
-        PageRouteBuilder(
-          pageBuilder: (_, __, ___) => const LoginScreen(),
-          transitionsBuilder: (_, animation, __, child) =>
-              FadeTransition(opacity: animation, child: child),
-          transitionDuration: const Duration(milliseconds: 500),
-        ),
-      );
-    });
+    _start();
+  }
+
+  Future<void> _start() async {
+    final state = context.read<AppState>();
+    final results = await Future.wait<Object?>([
+      state.restoreSession(),
+      Future<void>.delayed(const Duration(seconds: 2)),
+    ]);
+    final hasSession = results.first == true;
+    if (hasSession) await state.waitForBusinesses();
+    if (!mounted) return;
+    final nav = Navigator.of(context);
+    nav.pushReplacement(
+      PageRouteBuilder<void>(
+        pageBuilder: (_, __, ___) => const LoginScreen(),
+        transitionsBuilder: (_, animation, __, child) =>
+            FadeTransition(opacity: animation, child: child),
+        transitionDuration: const Duration(milliseconds: 500),
+      ),
+    );
+    if (hasSession && state.currentOwner != null) {
+      nav.push(routeForUser(state));
+    }
   }
 
   @override
@@ -36,9 +51,9 @@ class _SplashScreenState extends State<SplashScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text('Mira Local',
-                style: AppTheme.titulo(40, color: const Color.fromARGB(255, 244, 120, 38))),
+                style: AppTheme.titulo(40, color: AppColors.terracota)),
             const SizedBox(height: 8),
-            const Text('Descubre lo que hay para tí',
+            const Text('Descubre. Conoce. Elige.',
                 style: TextStyle(color: AppColors.gris, fontSize: 16)),
             const SizedBox(height: 32),
             const SizedBox(

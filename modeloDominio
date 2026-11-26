@@ -20,6 +20,7 @@ class Usuario {
   - correo : String(80)
   - contrasena : String(30)
   - rol : RolUsuario
+  + convertirEnEmprendedor() : void
 }
 
 class Categoria {
@@ -43,6 +44,8 @@ class Emprendimiento {
   + cantidadCalificaciones() : Integer
   + distribucionEstrellas() : Integer[5]
   + visibleParaClientes() : Boolean
+  + generarCodigoQR() : String
+  + cantidadEscaneos() : Integer
 }
 
 class Producto {
@@ -61,8 +64,15 @@ class Fotografia {
 
 class Calificacion {
   - id : Integer
+  - idDispositivo : String(36)
   - estrellas : Integer
   - comentario : String(200)
+  - fecha : Date
+}
+
+class EscaneoQR {
+  - id : Integer
+  - idDispositivo : String(36)
   - fecha : Date
 }
 
@@ -88,12 +98,25 @@ Emprendimiento "*" -- "1" Categoria : pertenece a >
 Emprendimiento "1" *-- "*" Producto : ofrece
 Emprendimiento "1" *-- "1..*" Fotografia : tiene
 Emprendimiento "1" *-- "*" Calificacion : recibe
+Emprendimiento "1" -- "*" EscaneoQR : recibe >
 Emprendimiento "1" -- "0..1" AvisoModeracion : recibe >
 Emprendimiento "1" -- "0..1" SolicitudReactivacion : envía >
 
 note right of Usuario
   CLIENTE: puede explorar como invitado;
-  solo con sesión puede calificar.
+  solo con sesión puede calificar y puede
+  pasar a EMPRENDEDOR al registrar su negocio.
   ADMINISTRADOR: modera emprendimientos.
 end note
-@enduml
+
+note bottom of Calificacion
+  Una sola calificación por dispositivo
+  y por emprendimiento.
+end note
+
+note bottom of EscaneoQR
+  El código QR contiene el texto
+  miralocal:emprendimiento:{id}
+  y solo abre negocios activos y disponibles.
+end note
+@enduml 

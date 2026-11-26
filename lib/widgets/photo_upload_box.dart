@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 import 'photo_box.dart';
 
-/// Espacio para "subir" una fotografía (simulado, sin cámara ni galería).
+/// Espacio para subir una fotografía.
 class PhotoUploadBox extends StatelessWidget {
   const PhotoUploadBox({
     super.key,
@@ -18,7 +18,7 @@ class PhotoUploadBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final hasPhoto = label != null && label!.isNotEmpty;
+    final hasPhoto = label != null && label!.startsWith('data:image');
     if (hasPhoto) {
       return Column(
         children: [
@@ -42,11 +42,9 @@ class PhotoUploadBox extends StatelessWidget {
         child: const Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text('+',
-                style: TextStyle(fontSize: 28, color: AppColors.terracota)),
-            Text('Subir foto',
-                style: TextStyle(fontWeight: FontWeight.w600)),
-            Text('Toca para seleccionar (simulado)',
+            Text('+', style: TextStyle(fontSize: 28, color: AppColors.terracota)),
+            Text('Subir foto', style: TextStyle(fontWeight: FontWeight.w600)),
+            Text('Toca para elegir de galería o cámara',
                 style: TextStyle(fontSize: 12, color: AppColors.gris)),
           ],
         ),

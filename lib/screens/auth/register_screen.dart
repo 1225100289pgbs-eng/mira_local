@@ -23,6 +23,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _password = TextEditingController();
   final _confirm = TextEditingController();
   UserRole _role = UserRole.cliente;
+  bool _loading = false;
 
   @override
   void dispose() {
@@ -33,14 +34,17 @@ class _RegisterScreenState extends State<RegisterScreen> {
     super.dispose();
   }
 
-  void _submit() {
+  Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
-    final error = context.read<AppState>().registerOwner(
+    setState(() => _loading = true);
+    final error = await context.read<AppState>().registerOwner(
           name: _name.text,
           email: _email.text,
           password: _password.text,
           role: _role,
         );
+    if (!mounted) return;
+    setState(() => _loading = false);
     if (error != null) {
       showMessage(context, error, error: true);
       return;
@@ -125,7 +129,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
               ],
             ),
           ),
-          PrimaryButton(label: 'Registrarme', onPressed: _submit),
+          PrimaryButton(
+            label: _loading ? 'Creando cuenta...' : 'Registrarme',
+            onPressed: _loading ? null : _submit,
+          ),
         ],
       ),
     );

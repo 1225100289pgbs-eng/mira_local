@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../models/business.dart';
 import '../../state/app_state.dart';
@@ -11,6 +12,8 @@ import '../../widgets/confirmation_dialog.dart';
 import '../../widgets/photo_box.dart';
 import '../../widgets/rating_stars.dart';
 import '../../widgets/status_badge.dart';
+import '../admin/admin_ratings_screen.dart';
+import 'product_detail_screen.dart';
 
 class BusinessProfileScreen extends StatelessWidget {
   const BusinessProfileScreen({super.key, required this.businessId});
@@ -34,6 +37,22 @@ class BusinessProfileScreen extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  Future<void> _whatsapp(BuildContext context, Business b) async {
+    try {
+      final ok = await launchUrl(
+        Uri.parse(whatsappUrl(b.whatsapp, b.name)),
+        mode: LaunchMode.externalApplication,
+      );
+      if (!ok && context.mounted) {
+        showMessage(context, 'No se pudo abrir WhatsApp', error: true);
+      }
+    } catch (_) {
+      if (context.mounted) {
+        showMessage(context, 'No se pudo abrir WhatsApp', error: true);
+      }
+    }
   }
 
   Future<void> _rate(BuildContext context, AppState state, Business b) async {
@@ -111,32 +130,55 @@ class BusinessProfileScreen extends StatelessWidget {
                 style: TextStyle(color: AppColors.gris))
           else
             AppCard(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
               child: Column(
                 children: [
                   for (final p in b.products)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 6),
-                      child: Row(
-                        children: [
-                          PhotoBox(label: p.photo, width: 48, height: 48, radius: 8),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Text(
-                              p.name,
-                              style: TextStyle(
-                                color: p.available ? AppColors.tinta : AppColors.gris,
+                    InkWell(
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => ProductDetailScreen(
+                              businessId: b.id, productId: p.id),
+                        ),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        child: Row(
+                          children: [
+                            PhotoBox(
+                                label: p.photo, width: 48, height: 48, radius: 8),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    p.name,
+                                    style: TextStyle(
+                                      color: p.available
+                                          ? AppColors.tinta
+                                          : AppColors.gris,
+                                    ),
+                                  ),
+                                  const Text('Ver detalle',
+                                      style: TextStyle(
+                                          color: AppColors.terracota,
+                                          fontSize: 12)),
+                                ],
                               ),
                             ),
-                          ),
-                          if (!p.available)
-                            const Padding(
-                              padding: EdgeInsets.only(right: 8),
-                              child: StatusBadge(
-                                  text: 'Agotado', color: AppColors.gris),
-                            ),
-                          Text(formatPrice(p.price),
-                              style: const TextStyle(fontWeight: FontWeight.w600)),
-                        ],
+                            if (!p.available)
+                              const Padding(
+                                padding: EdgeInsets.only(right: 8),
+                                child: StatusBadge(
+                                    text: 'Agotado', color: AppColors.gris),
+                              ),
+                            Text(formatPrice(p.price),
+                                style:
+                                    const TextStyle(fontWeight: FontWeight.w600)),
+                          ],
+                        ),
                       ),
                     ),
                 ],
@@ -151,11 +193,28 @@ class BusinessProfileScreen extends StatelessWidget {
               style: TextStyle(color: AppColors.gris, fontSize: 13)),
           const SectionTitle('Contacto'),
           Text('WhatsApp: ${b.whatsapp}', style: const TextStyle(fontSize: 15)),
+          const SizedBox(height: 10),
+          PrimaryButton(
+            label: 'Escribir por WhatsApp',
+            onPressed: () => _whatsapp(context, b),
+          ),
           const SectionTitle('Calificaciones'),
           AppCard(child: RatingSummary(business: b)),
           const SizedBox(height: 8),
           PrimaryButton(
+            label: 'Ver comentarios (${b.ratingCount})',
+            outlined: true,
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => AdminRatingDetailScreen(businessId: b.id),
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          PrimaryButton(
             label: 'Calificar este emprendimiento',
+            outlined: true,
             onPressed: () => _rate(context, state, b),
           ),
         ],

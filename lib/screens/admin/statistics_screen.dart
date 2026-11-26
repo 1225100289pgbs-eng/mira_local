@@ -21,6 +21,7 @@ class StatisticsScreen extends StatelessWidget {
     final ranking = s.categoriesRanking();
     final maxCat = ranking.isEmpty ? 1 : (ranking.first.value == 0 ? 1 : ranking.first.value);
     final top = s.topRated();
+    final scanned = s.mostScanned();
 
     return Scaffold(
       appBar: AppBar(title: const Text('Estadísticas')),
@@ -158,6 +159,31 @@ class StatisticsScreen extends StatelessWidget {
                           ),
                           RatingStars(
                               value: top[i].average, count: top[i].ratingCount),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          const SectionTitle('Negocios más escaneados (QR)'),
+          if (scanned.isEmpty)
+            const Text('Aún no hay escaneos.',
+                style: TextStyle(color: AppColors.gris))
+          else
+            AppCard(
+              child: Column(
+                children: [
+                  for (final e in scanned)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 6),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(e.key.name,
+                                maxLines: 1, overflow: TextOverflow.ellipsis),
+                          ),
+                          Text('${e.value}',
+                              style: const TextStyle(fontWeight: FontWeight.w600)),
                         ],
                       ),
                     ),

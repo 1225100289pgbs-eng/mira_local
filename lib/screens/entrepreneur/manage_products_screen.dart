@@ -1,23 +1,26 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../../widgets/photo_upload_box.dart';
+
 import '../../models/business.dart';
 import '../../models/product.dart';
 import '../../state/app_state.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/format.dart';
+import '../../utils/photo_picker.dart';
 import '../../widgets/app_text_field.dart';
 import '../../widgets/common.dart';
 import '../../widgets/confirmation_dialog.dart';
 import '../../widgets/photo_box.dart';
+import '../../widgets/photo_upload_box.dart';
 
 class ProductData {
-  const ProductData(this.name, this.price, this.photo, this.available);
+  const ProductData(this.name, this.price, this.photo, this.available, this.spec);
 
   final String name;
   final double price;
   final String photo;
   final bool available;
+  final String spec;
 }
 
 class ManageProductsScreen extends StatelessWidget {
@@ -35,14 +38,16 @@ class ManageProductsScreen extends StatelessWidget {
           name: data.name,
           price: data.price,
           photo: data.photo,
-          available: data.available);
+          available: data.available,
+          spec: data.spec);
       showMessage(context, 'Producto agregado');
     } else {
       state.updateProduct(product,
           name: data.name,
           price: data.price,
           photo: data.photo,
-          available: data.available);
+          available: data.available,
+          spec: data.spec);
       showMessage(context, 'Producto actualizado');
     }
   }
@@ -103,6 +108,14 @@ class ManageProductsScreen extends StatelessWidget {
                                     fontSize: 16, fontWeight: FontWeight.w600)),
                             Text(formatPrice(p.price),
                                 style: const TextStyle(color: AppColors.terracota)),
+                            if (p.spec.trim().isNotEmpty)
+                              Text(
+                                p.spec,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                    color: AppColors.gris, fontSize: 12),
+                              ),
                           ],
                         ),
                       ),
@@ -155,6 +168,7 @@ class _ProductDialogState extends State<_ProductDialog> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _name;
   late final TextEditingController _price;
+  late final TextEditingController _spec;
   late String _photo;
   late bool _available;
 
@@ -165,6 +179,7 @@ class _ProductDialogState extends State<_ProductDialog> {
     _name = TextEditingController(text: p?.name);
     _price = TextEditingController(
         text: p == null ? '' : p.price.toStringAsFixed(p.price % 1 == 0 ? 0 : 2));
+    _spec = TextEditingController(text: p?.spec);
     _photo = p?.photo ?? '';
     _available = p?.available ?? true;
   }
@@ -173,6 +188,7 @@ class _ProductDialogState extends State<_ProductDialog> {
   void dispose() {
     _name.dispose();
     _price.dispose();
+    _spec.dispose();
     super.dispose();
   }
 
@@ -181,7 +197,7 @@ class _ProductDialogState extends State<_ProductDialog> {
     final price = double.parse(_price.text.trim().replaceAll(',', '.'));
     Navigator.pop(
       context,
-      ProductData(_name.text.trim(), price, _photo, _available),
+      ProductData(_name.text.trim(), price, _photo, _available, _spec.text.trim()),
     );
   }
 
@@ -206,6 +222,14 @@ class _ProductDialogState extends State<_ProductDialog> {
                   return (n == null || n <= 0) ? 'Ingresa un precio válido' : null;
                 },
               ),
+              AppTextField(
+                controller: _spec,
+                label: 'Especificaciones (opcional)',
+                hint: 'Medidas, ingredientes, tamaño, materiales...',
+                maxLines: 4,
+                validator: (v) =>
+                    (v ?? '').length > 500 ? 'Máximo 500 caracteres' : null,
+              ),
               const Align(
                 alignment: Alignment.centerLeft,
                 child: Text('Fotografía',
@@ -214,10 +238,10 @@ class _ProductDialogState extends State<_ProductDialog> {
               const SizedBox(height: 6),
               PhotoUploadBox(
                 label: _photo,
-                onTap: () => setState(() {
-                  final n = _name.text.trim();
-                  _photo = n.isEmpty ? 'Foto del producto' : 'Foto de $n';
-                }),
+                onTap: () async {
+                  final p = await pickPhoto(context);
+                  if (p != null) setState(() => _photo = p);
+                },
               ),
               const SizedBox(height: 14),
               Row(

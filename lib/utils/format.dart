@@ -27,3 +27,13 @@ String formatSchedule(Set<int> days, int open, int close) {
       : sorted.map((d) => dayNames[d - 1]).join(', ');
   return '$dayText · ${formatMinutes(open)} a ${formatMinutes(close)}';
 }
+
+/// Enlace de WhatsApp con mensaje prellenado. Agrega la lada de México (52)
+/// cuando el número tiene 10 dígitos.
+String whatsappUrl(String phone, String businessName) {
+  var digits = phone.replaceAll(RegExp(r'\D'), '');
+  if (digits.length == 10) digits = '52$digits';
+  final text = Uri.encodeComponent(
+      'Hola, vi tu negocio "$businessName" en Mira Local y me interesa. ¿Me das más información?');
+  return 'https://wa.me/$digits?text=$text';
+}
