@@ -53,7 +53,7 @@ Para compilar un APK de release hace falta un keystore propio y un archivo `andr
 
 ## Integrantes
 - Paola Guadalupe Barco Silviano
-- (agrega aquí a los demás integrantes del equipo)
+- Emily Leilani Guerra Molina
 
 ## Capturas de pantalla
 
