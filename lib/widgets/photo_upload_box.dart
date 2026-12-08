@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 import 'photo_box.dart';
 
-/// Espacio para subir una fotografía.
+/// Componente que permite subir o cambiar la fotografía.
 class PhotoUploadBox extends StatelessWidget {
   const PhotoUploadBox({
     super.key,
@@ -12,13 +12,22 @@ class PhotoUploadBox extends StatelessWidget {
     this.height = 110,
   });
 
+  // Contiene la fotografía seleccionada.
   final String? label;
+
+  // Acción que se ejecuta al tocar el espacio de la fotografía.
   final VoidCallback onTap;
+
+  // Altura del espacio donde se muestra o selecciona la foto.
   final double height;
 
   @override
   Widget build(BuildContext context) {
+
+    // Comprueba si ya existe una fotografía seleccionada.
     final hasPhoto = label != null && label!.startsWith('data:image');
+
+    // Si existe una foto, la muestra y permite cambiarla.
     if (hasPhoto) {
       return Column(
         children: [
@@ -27,6 +36,8 @@ class PhotoUploadBox extends StatelessWidget {
         ],
       );
     }
+
+    // Si todavía no hay fotografía, muestra el espacio para agregarla.
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(14),

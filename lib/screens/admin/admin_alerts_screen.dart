@@ -16,15 +16,19 @@ class AdminAlertsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Obtiene los avisos pendientes y escucha los cambios para actualizar la pantalla.
     final alerts = context.watch<AppState>().adminAlerts;
 
     return Scaffold(
       appBar: AppBar(title: const Text('Notificaciones')),
+
+      // Si no hay avisos, muestra un mensaje indicando que no existen pendientes.
       body: alerts.isEmpty
           ? const EmptyState('No tienes pendientes por atender.')
           : ListView(
               padding: const EdgeInsets.all(20),
               children: [
+                // Muestra la cantidad de avisos pendientes.
                 Padding(
                   padding: const EdgeInsets.only(bottom: 12),
                   child: Text(
@@ -32,11 +36,17 @@ class AdminAlertsScreen extends StatelessWidget {
                     style: const TextStyle(color: AppColors.gris),
                   ),
                 ),
+
+                // Recorre los avisos para mostrar cada uno.
                 for (final a in alerts)
                   AppCard(
+                    // Diferencia visualmente las solicitudes de reactivación
+                    // de los avisos de nuevos emprendimientos.
                     borderColor: a.type == AdminAlertType.reactivationRequest
                         ? AppColors.terracota
                         : AppColors.pendiente,
+
+                    // Al seleccionar un aviso, abre el detalle del emprendimiento.
                     onTap: () => Navigator.push(
                       context,
                       adminRoute(AdminBusinessDetailScreen(businessId: a.businessId)),
@@ -44,6 +54,7 @@ class AdminAlertsScreen extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
+                        // Muestra el título del aviso con un color según su tipo.
                         StatusBadge(
                           text: a.title,
                           color: a.type == AdminAlertType.reactivationRequest
@@ -51,7 +62,11 @@ class AdminAlertsScreen extends StatelessWidget {
                               : AppColors.pendiente,
                         ),
                         const SizedBox(height: 8),
+
+                        // Presenta los detalles del aviso.
                         Text(a.detail, maxLines: 3, overflow: TextOverflow.ellipsis),
+
+                        // Muestra la fecha solamente si está disponible.
                         if (a.date != null) ...[
                           const SizedBox(height: 6),
                           Text(formatDate(a.date!),

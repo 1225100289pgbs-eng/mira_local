@@ -9,18 +9,34 @@ import '../../widgets/common.dart';
 import '../../widgets/rating_stars.dart';
 import '../../widgets/status_badge.dart';
 
+// Pantalla que muestra las estadísticas generales de los emprendimientos.
 class StatisticsScreen extends StatelessWidget {
   const StatisticsScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
+    // Obtiene los datos de la aplicación y escucha sus cambios.
     final s = context.watch<AppState>();
+
+    // Obtiene los estados posibles de los emprendimientos.
     final statuses = BusinessStatus.values;
+
+    // Cuenta cuántos negocios hay en cada estado.
     final counts = [for (final st in statuses) s.countByStatus(st)];
+
+    // Obtiene el número más alto para establecer la escala de la gráfica.
     final maxCount = counts.fold<int>(0, (a, b) => a > b ? a : b);
+
+    // Obtiene las categorías ordenadas según su cantidad de emprendimientos.
     final ranking = s.categoriesRanking();
+
+    // Determina el valor máximo para calcular el tamaño de las barras de categorías.
     final maxCat = ranking.isEmpty ? 1 : (ranking.first.value == 0 ? 1 : ranking.first.value);
+
+    // Obtiene los emprendimientos con mejores calificaciones.
     final top = s.topRated();
+
+    // Obtiene los emprendimientos que tienen más escaneos de código QR.
     final scanned = s.mostScanned();
 
     return Scaffold(
@@ -28,6 +44,7 @@ class StatisticsScreen extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
+          // Muestra la cantidad total de emprendimientos registrados.
           AppCard(
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -40,6 +57,8 @@ class StatisticsScreen extends StatelessWidget {
               ],
             ),
           ),
+
+          // Gráfica que compara la cantidad de negocios según su estado.
           const SectionTitle('Emprendimientos por estado'),
           AppCard(
             child: SizedBox(
@@ -61,6 +80,7 @@ class StatisticsScreen extends StatelessWidget {
                       sideTitles: SideTitles(
                         showTitles: true,
                         reservedSize: 40,
+                        // Coloca el nombre del estado y su cantidad debajo de cada barra.
                         getTitlesWidget: (value, meta) {
                           final i = value.toInt();
                           if (i < 0 || i >= statuses.length) {
@@ -78,6 +98,7 @@ class StatisticsScreen extends StatelessWidget {
                       ),
                     ),
                   ),
+                  // Genera una barra por cada estado de los emprendimientos.
                   barGroups: [
                     for (var i = 0; i < statuses.length; i++)
                       BarChartGroupData(
@@ -96,6 +117,8 @@ class StatisticsScreen extends StatelessWidget {
               ),
             ),
           ),
+
+          // Lista las categorías con más emprendimientos mediante barras de progreso.
           const SectionTitle('Categorías con más emprendimientos'),
           AppCard(
             child: Column(
@@ -116,6 +139,7 @@ class StatisticsScreen extends StatelessWidget {
                           child: ClipRRect(
                             borderRadius: BorderRadius.circular(4),
                             child: LinearProgressIndicator(
+                              // Representa visualmente la cantidad de negocios de cada categoría.
                               value: e.value / maxCat,
                               minHeight: 8,
                               backgroundColor: AppColors.borde,
@@ -135,6 +159,8 @@ class StatisticsScreen extends StatelessWidget {
               ],
             ),
           ),
+
+          // Muestra los emprendimientos ordenados por sus calificaciones.
           const SectionTitle('Negocios mejor calificados'),
           if (top.isEmpty)
             const Text('Aún no hay calificaciones.',
@@ -157,6 +183,7 @@ class StatisticsScreen extends StatelessWidget {
                             child: Text(top[i].name,
                                 maxLines: 1, overflow: TextOverflow.ellipsis),
                           ),
+                          // Muestra el promedio de estrellas y la cantidad de calificaciones.
                           RatingStars(
                               value: top[i].average, count: top[i].ratingCount),
                         ],
@@ -165,6 +192,8 @@ class StatisticsScreen extends StatelessWidget {
                 ],
               ),
             ),
+
+          // Muestra los emprendimientos que reciben más escaneos mediante códigos QR.
           const SectionTitle('Negocios más escaneados (QR)'),
           if (scanned.isEmpty)
             const Text('Aún no hay escaneos.',
@@ -182,6 +211,7 @@ class StatisticsScreen extends StatelessWidget {
                             child: Text(e.key.name,
                                 maxLines: 1, overflow: TextOverflow.ellipsis),
                           ),
+                          // Muestra la cantidad de veces que se escaneó cada negocio.
                           Text('${e.value}',
                               style: const TextStyle(fontWeight: FontWeight.w600)),
                         ],

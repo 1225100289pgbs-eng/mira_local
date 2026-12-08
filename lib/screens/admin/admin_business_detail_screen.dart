@@ -11,11 +11,14 @@ import '../../widgets/photo_box.dart';
 import '../../widgets/rating_stars.dart';
 import '../../widgets/status_badge.dart';
 
+// Pantalla donde el administrador consulta y modera un emprendimiento.
 class AdminBusinessDetailScreen extends StatelessWidget {
   const AdminBusinessDetailScreen({super.key, required this.businessId});
 
+  // Identificador del emprendimiento que se va a consultar.
   final String businessId;
 
+  // Solicita confirmación antes de aprobar el emprendimiento.
   Future<void> _approve(BuildContext context, AppState state, Business b) async {
     final ok = await confirmDialog(
       context,
@@ -24,10 +27,13 @@ class AdminBusinessDetailScreen extends StatelessWidget {
       confirmLabel: 'Aprobar',
     );
     if (!ok || !context.mounted) return;
+
+    // Ejecuta la aprobación y muestra un mensaje de confirmación.
     state.approve(b);
     showMessage(context, 'Emprendimiento aprobado');
   }
 
+  // Solicita confirmación para reactivar un negocio suspendido o rechazado.
   Future<void> _reactivate(BuildContext context, AppState state, Business b) async {
     final ok = await confirmDialog(
       context,
@@ -37,10 +43,13 @@ class AdminBusinessDetailScreen extends StatelessWidget {
       confirmLabel: 'Reactivar',
     );
     if (!ok || !context.mounted) return;
+
+    // Reactiva el negocio y muestra el resultado.
     state.reactivate(b);
     showMessage(context, 'Emprendimiento reactivado');
   }
 
+  // Permite rechazar o suspender el emprendimiento indicando un motivo.
   Future<void> _sanction(
       BuildContext context, AppState state, Business b, bool reject) async {
     final reason = await askReasonAndConfirm(
@@ -49,24 +58,34 @@ class AdminBusinessDetailScreen extends StatelessWidget {
       businessName: b.name,
     );
     if (reason == null || !context.mounted) return;
+
+    // Ejecuta la sanción correspondiente según la acción seleccionada.
     if (reject) {
       state.reject(b, reason);
     } else {
       state.suspend(b, reason);
     }
+
     showMessage(context, reject ? 'Emprendimiento rechazado' : 'Emprendimiento suspendido');
   }
 
   @override
   Widget build(BuildContext context) {
+    // Escucha los cambios de AppState para actualizar la información de la pantalla.
     final state = context.watch<AppState>();
+
+    // Busca los datos del emprendimiento mediante su identificador.
     final b = state.businessById(businessId);
+
+    // Muestra un mensaje si el emprendimiento ya no existe.
     if (b == null) {
       return Scaffold(
         appBar: AppBar(),
         body: const EmptyState('El emprendimiento ya no existe.'),
       );
     }
+
+    // Consulta si el negocio tiene una solicitud o aviso de moderación.
     final request = state.requestFor(b.id);
     final notice = state.noticeFor(b.id);
 
@@ -75,11 +94,14 @@ class AdminBusinessDetailScreen extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
         children: [
+          // Muestra el nombre, categoría y zona del emprendimiento.
           Text(b.name, style: Theme.of(context).textTheme.headlineSmall),
           const SizedBox(height: 4),
           Text('${state.categoryName(b.categoryId)} · ${b.zone}',
               style: const TextStyle(color: AppColors.gris)),
           const SizedBox(height: 10),
+
+          // Muestra el estado del negocio y si tiene una solicitud pendiente.
           Wrap(
             spacing: 6,
             runSpacing: 6,
@@ -93,6 +115,8 @@ class AdminBusinessDetailScreen extends StatelessWidget {
           ),
           const SizedBox(height: 14),
           Text(b.description, style: const TextStyle(height: 1.4)),
+
+          // Si existe un aviso, muestra el estado, fecha y motivo de moderación.
           if (notice != null) ...[
             const SectionTitle('Última notificación enviada'),
             AppCard(
@@ -107,6 +131,8 @@ class AdminBusinessDetailScreen extends StatelessWidget {
               ),
             ),
           ],
+
+          // Muestra el mensaje y la fecha de la solicitud de reactivación.
           if (request != null) ...[
             const SectionTitle('Solicitud de reactivación'),
             AppCard(
@@ -123,6 +149,8 @@ class AdminBusinessDetailScreen extends StatelessWidget {
               ),
             ),
           ],
+
+          // Muestra los datos de contacto del emprendedor.
           const SectionTitle('Emprendedor'),
           AppCard(
             child: Column(
@@ -135,16 +163,23 @@ class AdminBusinessDetailScreen extends StatelessWidget {
               ],
             ),
           ),
+
+          // Muestra los horarios registrados para el negocio.
           const SectionTitle('Horario'),
           Text(b.scheduleText),
+
+          // Recorre las fotografías del emprendimiento y muestra cada una.
           const SectionTitle('Fotografías'),
           Wrap(
             spacing: 8,
             runSpacing: 8,
             children: [
-              for (final p in b.photos) PhotoBox(label: p, width: 90, height: 90),
+              for (final p in b.photos)
+                PhotoBox(label: p, width: 90, height: 90),
             ],
           ),
+
+          // Muestra los productos registrados y sus precios.
           const SectionTitle('Productos y precios'),
           if (b.products.isEmpty)
             const Text('Sin productos registrados.',
@@ -169,9 +204,13 @@ class AdminBusinessDetailScreen extends StatelessWidget {
                 ],
               ),
             ),
+
+          // Presenta el resumen de las calificaciones del emprendimiento.
           const SectionTitle('Calificaciones'),
           AppCard(child: RatingSummary(business: b)),
           const SizedBox(height: 12),
+
+          // Si está pendiente, el administrador puede aprobarlo o rechazarlo.
           if (b.status == BusinessStatus.pending) ...[
             PrimaryButton(label: 'Aprobar', onPressed: () => _approve(context, state, b)),
             const SizedBox(height: 10),
@@ -182,6 +221,8 @@ class AdminBusinessDetailScreen extends StatelessWidget {
               onPressed: () => _sanction(context, state, b, true),
             ),
           ],
+
+          // Si está activo, puede suspenderlo.
           if (b.status == BusinessStatus.active)
             PrimaryButton(
               label: 'Suspender',
@@ -189,6 +230,8 @@ class AdminBusinessDetailScreen extends StatelessWidget {
               destructive: true,
               onPressed: () => _sanction(context, state, b, false),
             ),
+
+          // Si está rechazado o suspendido, puede reactivarlo.
           if (b.status == BusinessStatus.rejected ||
               b.status == BusinessStatus.suspended)
             PrimaryButton(

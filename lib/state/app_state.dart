@@ -796,103 +796,148 @@ class AppState extends ChangeNotifier {
         }));
   }
 
-  // ───────────── Moderación ─────────────
-  void approve(Business b) {
-    b.status = BusinessStatus.active;
-    notifyListeners();
-    _updateBusiness(b.id, {'estado': 'activo'});
+ // ───────────── Moderación ─────────────
+
+// Aprueba un emprendimiento y cambia su estado a activo.
+void approve(Business b) {
+  b.status = BusinessStatus.active;
+  notifyListeners();
+  // Actualiza el estado del negocio en Firestore.
+  _updateBusiness(b.id, {'estado': 'activo'});
+}
+
+// Rechaza un emprendimiento y registra el motivo.
+void reject(Business b, String reason) =>
+    _sanction(b, BusinessStatus.rejected, reason);
+
+// Suspende un emprendimiento y registra el motivo.
+void suspend(Business b, String reason) =>
+    _sanction(b, BusinessStatus.suspended, reason);
+
+// Aplica una sanción y guarda el aviso correspondiente.
+void _sanction(Business b, BusinessStatus status, String reason) {
+  // Cambia el estado del emprendimiento.
+  b.status = status;
+
+  // Elimina avisos y solicitudes anteriores de ese negocio.
+  _notices.removeWhere((n) => n.businessId == b.id);
+  _requests.removeWhere((r) => r.businessId == b.id);
+
+  // Crea un aviso con el motivo de la sanción y la fecha.
+  _notices.add(ModerationNotice(
+    id: _cloud ? b.id : _newId('n'),
+    businessId: b.id,
+    status: status,
+    reason: reason.trim(),
+    date: DateTime.now(),
+  ));
+
+  notifyListeners();
+
+  // Guarda los cambios en Firestore mediante una operación por lotes.
+  _run(() async {
+    final batch = _db.batch();
+
+    // Actualiza el estado del negocio.
+    batch.update(_db.collection('negocios').doc(b.id), {'estado': _statusTo(status)});
+
+    // Guarda el aviso de moderación.
+    batch.set(_db.collection('avisos').doc(b.id), {
+      'negocioId': b.id,
+      'estado': _statusTo(status),
+      'motivo': reason.trim(),
+      'fecha': FieldValue.serverTimestamp(),
+    });
+
+    // Elimina cualquier solicitud de reactivación anterior.
+    batch.delete(_db.collection('solicitudes').doc(b.id));
+
+    await batch.commit();
+  });
+}
+
+/// Reactiva el negocio, lo marca como disponible y elimina sus pendientes.
+void reactivate(Business b) {
+  // Cambia el negocio a activo y disponible.
+  b.status = BusinessStatus.active;
+  b.available = true;
+
+  // Elimina la solicitud y el aviso de moderación.
+  _requests.removeWhere((r) => r.businessId == b.id);
+  _notices.removeWhere((n) => n.businessId == b.id);
+
+  notifyListeners();
+
+  // Actualiza el negocio y elimina los registros pendientes en Firestore.
+  _run(() async {
+    final batch = _db.batch();
+
+    batch.update(_db.collection('negocios').doc(b.id),
+        {'estado': 'activo', 'disponible': true});
+
+    batch.delete(_db.collection('avisos').doc(b.id));
+    batch.delete(_db.collection('solicitudes').doc(b.id));
+
+    await batch.commit();
+  });
+}
+
+// Busca si existe un aviso de moderación para un negocio.
+ModerationNotice? noticeFor(String businessId) {
+  for (final n in _notices) {
+    if (n.businessId == businessId) return n;
+  }
+  return null;
+}
+
+// Busca si existe una solicitud de reactivación para un negocio.
+ReactivationRequest? requestFor(String businessId) {
+  for (final r in _requests) {
+    if (r.businessId == businessId) return r;
+  }
+  return null;
+}
+
+// Comprueba si el negocio tiene una solicitud pendiente.
+bool hasPendingRequest(String businessId) => requestFor(businessId) != null;
+
+// Obtiene la cantidad total de solicitudes pendientes.
+int get pendingRequestsCount => _requests.length;
+
+/// Devuelve false si ya hay una pendiente, el mensaje está vacío
+/// o el negocio no está rechazado/suspendido.
+bool requestReactivation(Business b, String message) {
+  // Evita que se envíen solicitudes duplicadas.
+  if (hasPendingRequest(b.id)) return false;
+
+  // Comprueba que el mensaje no esté vacío.
+  if (message.trim().isEmpty) return false;
+
+  // Solo permite solicitar la reactivación si el negocio fue rechazado o suspendido.
+  if (b.status != BusinessStatus.rejected &&
+      b.status != BusinessStatus.suspended) {
+    return false;
   }
 
-  void reject(Business b, String reason) =>
-      _sanction(b, BusinessStatus.rejected, reason);
+  // Registra la solicitud con el mensaje y la fecha.
+  _requests.add(ReactivationRequest(
+    id: _cloud ? b.id : _newId('q'),
+    businessId: b.id,
+    message: message.trim(),
+    date: DateTime.now(),
+  ));
 
-  void suspend(Business b, String reason) =>
-      _sanction(b, BusinessStatus.suspended, reason);
+  notifyListeners();
 
-  void _sanction(Business b, BusinessStatus status, String reason) {
-    b.status = status;
-    _notices.removeWhere((n) => n.businessId == b.id);
-    _requests.removeWhere((r) => r.businessId == b.id);
-    _notices.add(ModerationNotice(
-      id: _cloud ? b.id : _newId('n'),
-      businessId: b.id,
-      status: status,
-      reason: reason.trim(),
-      date: DateTime.now(),
-    ));
-    notifyListeners();
-    _run(() async {
-      final batch = _db.batch();
-      batch.update(_db.collection('negocios').doc(b.id), {'estado': _statusTo(status)});
-      batch.set(_db.collection('avisos').doc(b.id), {
+  // Guarda la solicitud en Firestore.
+  _run(() => _db.collection('solicitudes').doc(b.id).set({
         'negocioId': b.id,
-        'estado': _statusTo(status),
-        'motivo': reason.trim(),
+        'mensaje': message.trim(),
         'fecha': FieldValue.serverTimestamp(),
-      });
-      batch.delete(_db.collection('solicitudes').doc(b.id));
-      await batch.commit();
-    });
-  }
+      }));
 
-  /// Activa, marca disponible, elimina la solicitud y resuelve la notificación.
-  void reactivate(Business b) {
-    b.status = BusinessStatus.active;
-    b.available = true;
-    _requests.removeWhere((r) => r.businessId == b.id);
-    _notices.removeWhere((n) => n.businessId == b.id);
-    notifyListeners();
-    _run(() async {
-      final batch = _db.batch();
-      batch.update(_db.collection('negocios').doc(b.id),
-          {'estado': 'activo', 'disponible': true});
-      batch.delete(_db.collection('avisos').doc(b.id));
-      batch.delete(_db.collection('solicitudes').doc(b.id));
-      await batch.commit();
-    });
-  }
-
-  ModerationNotice? noticeFor(String businessId) {
-    for (final n in _notices) {
-      if (n.businessId == businessId) return n;
-    }
-    return null;
-  }
-
-  ReactivationRequest? requestFor(String businessId) {
-    for (final r in _requests) {
-      if (r.businessId == businessId) return r;
-    }
-    return null;
-  }
-
-  bool hasPendingRequest(String businessId) => requestFor(businessId) != null;
-
-  int get pendingRequestsCount => _requests.length;
-
-  /// Devuelve false si ya hay una pendiente, el mensaje está vacío
-  /// o el negocio no está rechazado/suspendido.
-  bool requestReactivation(Business b, String message) {
-    if (hasPendingRequest(b.id)) return false;
-    if (message.trim().isEmpty) return false;
-    if (b.status != BusinessStatus.rejected &&
-        b.status != BusinessStatus.suspended) {
-      return false;
-    }
-    _requests.add(ReactivationRequest(
-      id: _cloud ? b.id : _newId('q'),
-      businessId: b.id,
-      message: message.trim(),
-      date: DateTime.now(),
-    ));
-    notifyListeners();
-    _run(() => _db.collection('solicitudes').doc(b.id).set({
-          'negocioId': b.id,
-          'mensaje': message.trim(),
-          'fecha': FieldValue.serverTimestamp(),
-        }));
-    return true;
-  }
+  return true;
+}
 
   // ───────────── Categorías ─────────────
   int businessCountForCategory(String categoryId) =>
@@ -932,43 +977,72 @@ class AppState extends ChangeNotifier {
     return true;
   }
 
-  // ───────────── Código QR ─────────────
-  String qrCodeFor(Business b) => '$_qrPrefix${b.id}';
+  
+// ───────────── Código QR ─────────────
 
-  /// Devuelve el negocio del código o null si no es válido.
-  Business? businessFromQr(String code) {
-    if (!code.startsWith(_qrPrefix)) return null;
-    return businessById(code.substring(_qrPrefix.length));
-  }
+// Genera el texto que tendrá el código QR.
+// Une el prefijo con el identificador del negocio.
+String qrCodeFor(Business b) => '$_qrPrefix${b.id}';
 
-  void registerScan(Business b) {
-    _scans.add(QrScan(
-      id: _newId('s'),
-      businessId: b.id,
-      deviceId: deviceId,
-      date: DateTime.now(),
-    ));
-    notifyListeners();
-    _run(() async {
-      await _db.collection('escaneos').add({
-        'negocioId': b.id,
-        'deviceId': deviceId,
-        'fecha': FieldValue.serverTimestamp(),
-      });
+/// Devuelve el negocio del código o null si no es válido.
+Business? businessFromQr(String code) {
+
+  // Comprueba que el código comience con el prefijo de Mira Local.
+  // Si no comienza así, devuelve null porque no es un código válido.
+  if (!code.startsWith(_qrPrefix)) return null;
+
+  // Quita el prefijo y utiliza el identificador restante
+  // para buscar el negocio correspondiente.
+  return businessById(code.substring(_qrPrefix.length));
+}
+
+// Registra cuando una persona escanea el código QR de un negocio.
+void registerScan(Business b) {
+
+  // Crea un nuevo registro de escaneo en la lista local.
+  _scans.add(QrScan(
+    id: _newId('s'),
+    businessId: b.id,
+    deviceId: deviceId,
+    date: DateTime.now(),
+  ));
+
+  // Notifica a las pantallas que hubo un cambio en los datos.
+  notifyListeners();
+
+  // Guarda el escaneo en Firestore si se está utilizando el modo nube.
+  _run(() async {
+    await _db.collection('escaneos').add({
+      'negocioId': b.id, // Identificador del negocio escaneado.
+      'deviceId': deviceId, // Identificador del dispositivo.
+      'fecha': FieldValue.serverTimestamp(), // Fecha y hora del servidor.
     });
-  }
+  });
+}
 
-  int scanCount(String businessId) =>
-      _scans.where((s) => s.businessId == businessId).length;
+// Cuenta cuántos escaneos tiene un negocio.
+int scanCount(String businessId) =>
+    _scans.where((s) => s.businessId == businessId).length;
 
-  List<MapEntry<Business, int>> mostScanned({int limit = 5}) {
-    final list = _businesses
-        .map((b) => MapEntry(b, scanCount(b.id)))
-        .where((e) => e.value > 0)
-        .toList()
-      ..sort((a, b) => b.value.compareTo(a.value));
-    return list.take(limit).toList();
-  }
+// Obtiene los cinco negocios con más escaneos.
+List<MapEntry<Business, int>> mostScanned({int limit = 5}) {
+
+  // Recorre todos los negocios y crea una relación
+  // entre cada negocio y la cantidad de escaneos que tiene.
+  final list = _businesses
+      .map((b) => MapEntry(b, scanCount(b.id)))
+
+      // Descarta los negocios que todavía no tienen escaneos.
+      .where((e) => e.value > 0)
+      .toList()
+
+    // Ordena los negocios de mayor a menor cantidad de escaneos.
+    ..sort((a, b) => b.value.compareTo(a.value));
+
+  // Devuelve los primeros cinco resultados.
+  return list.take(limit).toList();
+}
+
 
   // ───────────── Estadísticas ─────────────
   int get totalBusinesses => _businesses.length;

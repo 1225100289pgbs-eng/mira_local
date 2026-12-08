@@ -4,6 +4,7 @@ import 'rating.dart';
 
 enum BusinessStatus { pending, active, rejected, suspended }
 
+//
 extension BusinessStatusX on BusinessStatus {
   String get label {
     switch (this) {
